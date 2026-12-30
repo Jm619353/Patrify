@@ -120,17 +120,20 @@ export interface PatrimonyQrCode {
   qrCodeDataUrl: string;
 }
 
+export type PublicPatrimony = Pick<
+  Patrimony,
+  'name' | 'category' | 'serialNumber' | 'status' | 'condition' | 'location' | 'imageUrl'
+>;
+
+export interface PublicPatrimonyCompany {
+  name: string;
+  legalName: string | null;
+  cnpj: string;
+}
+
 export interface PublicPatrimonyVerification {
-  patrimony: Patrimony;
-  company: {
-    name: string;
-    legalName: string | null;
-    cnpj: string;
-    email: string | null;
-    phone1: string | null;
-    address: string | null;
-    branchType: string | null;
-  } | null;
+  patrimony: PublicPatrimony;
+  company: PublicPatrimonyCompany | null;
   verificationUrl: string;
   qrCodeDataUrl: string;
   verifiedAt: string;

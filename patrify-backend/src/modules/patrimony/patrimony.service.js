@@ -13,8 +13,46 @@ const PLAN_PATRIMONY_LIMITS = {
   enterprise: Infinity
 };
 
+const normalizeOrigin = (value) => {
+  if (!value || typeof value !== 'string') return null;
+  try {
+    const parsed = new URL(value.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+};
+
+const getAllowedFrontendOrigins = () => {
+  const allowed = new Set();
+  const normalizedDefault = normalizeOrigin(env.FRONTEND_URL);
+  const defaultBase = (normalizedDefault ? env.FRONTEND_URL.trim() : 'http://localhost:4300').replace(
+    /\/+$/,
+    ''
+  );
+  allowed.add(normalizedDefault || 'http://localhost:4300');
+
+  const rawCors = Array.isArray(env.CORS_ORIGINS)
+    ? env.CORS_ORIGINS
+    : typeof env.CORS_ORIGINS === 'string'
+      ? env.CORS_ORIGINS.split(',')
+      : [];
+
+  rawCors.forEach((entry) => {
+    const trimmed = typeof entry === 'string' ? entry.trim() : '';
+    if (!trimmed || trimmed === '*') return;
+    const normalized = normalizeOrigin(trimmed);
+    if (normalized) allowed.add(normalized);
+  });
+
+  return { allowed, defaultBase };
+};
+
 const buildVerificationUrl = (serialNumber, baseFrontendUrl) => {
-  const base = (baseFrontendUrl || env.FRONTEND_URL || 'http://localhost:4300').replace(/\/+$/, '');
+  const { allowed, defaultBase } = getAllowedFrontendOrigins();
+  const candidate = normalizeOrigin(baseFrontendUrl);
+  const base = candidate && allowed.has(candidate) ? candidate : defaultBase;
   return `${base}/verificar/${encodeURIComponent(serialNumber)}`;
 };
 

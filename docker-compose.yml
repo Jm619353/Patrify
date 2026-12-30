@@ -6,7 +6,7 @@ services:
     volumes:
       - patrify_mongodata:/data/db
     ports:
-      - '27017:27017'
+      - '127.0.0.1:27017:27017'
     healthcheck:
       test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.runCommand({ ping: 1 }).ok']
       interval: 5s
@@ -26,13 +26,13 @@ services:
       PORT: 3000
       LOG_LEVEL: info
       MONGODB_URI: mongodb://db:27017/patrify
-      DATABASE_URL: mongodb://db:27017/patrify
       MONGODB_DB_NAME: patrify
-      JWT_SECRET: ${JWT_SECRET:-change-this-secret-in-production-with-32-plus-chars}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET com pelo menos 32 caracteres no ambiente ou arquivo .env}
       JWT_EXPIRES_IN: 2h
-      BASE_URL: http://localhost:3000
-      FRONTEND_URL: http://localhost:8080
-      CORS_ORIGINS: http://localhost:8080,http://localhost:4200,http://localhost:4300
+      BASE_URL: ${BASE_URL:-http://localhost:3000}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:4300}
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
@@ -41,12 +41,13 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-Patrify <no-reply@patrify.app>}
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       BRASIL_API_URL: https://brasilapi.com.br/api/cnpj/v1
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
       UPLOAD_DIR: /app/uploads
       MAX_UPLOAD_MB: 5
     command: >
-      sh -c "node src/database/migrate.js &&
-             node src/database/seed.js &&
-             node src/server.js"
+      sh -c 'node src/database/migrate.js &&
+             if [ "$$ALLOW_DEMO_SEED" = "true" ]; then node src/database/seed.js; fi &&
+             node src/server.js'
     ports:
       - '3000:3000'
     volumes:
@@ -70,7 +71,8 @@ services:
     container_name: patrify-frontend
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - '8080:80'
 

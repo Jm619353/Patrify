@@ -23,8 +23,8 @@ const schema = z
     JWT_AUDIENCE: z.string().default('patrify-app'),
 
     BASE_URL: z.string().url().default('http://localhost:3000'),
-    FRONTEND_URL: z.string().url().default('http://localhost:4200'),
-    CORS_ORIGINS: z.string().default('http://localhost:4200'),
+    FRONTEND_URL: z.string().url().default('http://localhost:4300'),
+    CORS_ORIGINS: z.string().default('http://localhost:4300'),
 
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.coerce.number().int().positive().optional(),

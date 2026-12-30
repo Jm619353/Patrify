@@ -38,6 +38,39 @@ const mapRow = (doc) => {
   };
 };
 
+const PUBLIC_PATRIMONY_PROJECTION = {
+  _id: 0,
+  userId: 1,
+  name: 1,
+  category: 1,
+  serialNumber: 1,
+  status: 1,
+  condition: 1,
+  location: 1,
+  imageUrl: 1
+};
+
+const PUBLIC_COMPANY_PROJECTION = {
+  _id: 0,
+  name: 1,
+  legalName: 1,
+  cnpj: 1
+};
+
+const mapPublicRow = (doc) => {
+  if (!doc) return null;
+  return {
+    name: doc.name,
+    category: doc.category,
+    serialNumber: doc.serialNumber,
+    status: doc.status,
+    condition: doc.condition,
+    location: doc.location ?? null,
+    imageUrl: doc.imageUrl ?? null
+  };
+};
+
+
 const SORT_COLUMNS = {
   name: 'name',
   value: 'value',
@@ -136,25 +169,25 @@ const findBySerialPublic = async (serialOrId) => {
     ? { $or: [{ _id: itemObjectId }, { serialNumber: cleaned.toUpperCase() }], deletedAt: null }
     : { serialNumber: new RegExp(`^${escapeRegex(cleaned)}$`, 'i'), deletedAt: null };
 
-  const doc = await patrimonies.findOne(query);
+  const doc = await patrimonies.findOne(query, { projection: PUBLIC_PATRIMONY_PROJECTION });
   if (!doc) return null;
 
-  const owner = await users.findOne({ _id: doc.userId });
+  const owner = doc.userId
+    ? await users.findOne({ _id: doc.userId }, { projection: PUBLIC_COMPANY_PROJECTION })
+    : null;
+
   return {
-    patrimony: mapRow(doc),
+    patrimony: mapPublicRow(doc),
     company: owner
       ? {
           name: owner.name,
           legalName: owner.legalName ?? null,
-          cnpj: owner.cnpj,
-          email: owner.email ?? null,
-          phone1: owner.phone1 ?? null,
-          address: owner.address ?? null,
-          branchType: owner.branchType ?? null
+          cnpj: owner.cnpj
         }
       : null
   };
 };
+
 
 const serialExists = async (serial) => {
   const patrimonies = await getCollection('patrimonies');

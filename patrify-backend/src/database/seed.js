@@ -129,7 +129,17 @@ const PATRIMONIES = [
   }
 ];
 
+let shouldClose = false;
+
 const run = async () => {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
+    logger.warn(
+      'Seed de demonstração ignorado em produção. Defina ALLOW_DEMO_SEED=true apenas em ambiente de demo controlado.'
+    );
+    return;
+  }
+
+  shouldClose = true;
   await ensureIndexes();
 
   const passwordHash = await bcrypt.hash(DEMO_USER.password, 12);
@@ -143,22 +153,23 @@ const run = async () => {
   const userDoc = await users.findOneAndUpdate(
     { cnpj: DEMO_USER.cnpj },
     {
-      $set: {
-        passwordHash,
-        updatedAt: now
-      },
       $setOnInsert: {
         name: DEMO_USER.name,
         phone1: DEMO_USER.phone1,
         phone2: null,
         email: DEMO_USER.email.toLowerCase(),
         cnpj: DEMO_USER.cnpj,
+        passwordHash,
         legalName: DEMO_USER.legalName,
         address: DEMO_USER.address,
         economicActivity: DEMO_USER.economicActivity,
         branchType: 'Matriz',
         companySize: 'Médio porte',
+        role: 'admin',
+        plan: 'enterprise',
+        active: true,
         createdAt: now,
+        updatedAt: now,
         lastLoginAt: null,
         passwordChangedAt: null
       }
@@ -363,7 +374,7 @@ const run = async () => {
         expectedReturnDate: '2026-10-22',
         returnedAt: null,
         status: 'Em andamento',
-        conditionOut: 'Bom',
+        conditionOut: 'Excelente',
         conditionIn: null,
         notes: 'Tanque cheio na saída. Quilometragem inicial: 31.420 km.',
         createdAt: now,
@@ -402,7 +413,6 @@ const run = async () => {
     const vehicle = await patrimonies.findOne({ serialNumber: 'TRANDEMO0001' });
     const forklift = await patrimonies.findOne({ serialNumber: 'LOGIDEMO0001' });
     const laptop = await patrimonies.findOne({ serialNumber: 'TECHDEMO0001' });
-    const building = await patrimonies.findOne({ serialNumber: 'IMOVDEMO0001' });
 
     const seedInsurances = [
       vehicle && {
@@ -470,28 +480,6 @@ const run = async () => {
         notes: 'Cobertura contra danos acidentais (quedas e derramamento de líquidos) e atendimento no próximo dia útil.',
         createdAt: now,
         updatedAt: now
-      },
-      building && {
-        userId,
-        patrimonyId: building._id,
-        patrimonyName: building.name,
-        serialNumber: building.serialNumber,
-        category: building.category,
-        policyNumber: 'APO-PAT-2026-0012',
-        insurer: 'Mapfre Seguros Empresariais',
-        coverageType: 'Incêndio e Riscos Patrimoniais',
-        insuredAmount: 1450000.0,
-        premiumCost: 8900.0,
-        deductible: 12000.0,
-        startDate: '2026-03-01',
-        endDate: '2027-03-01',
-        status: 'Vigente',
-        brokerContact: 'Corretora Prime · (11) 3090-4400',
-        claimNotes: null,
-        claimedAt: null,
-        notes: 'Cobertura patrimonial compreensiva para galpão, docas, telhado e instalações elétricas.',
-        createdAt: now,
-        updatedAt: now
       }
     ].filter(Boolean);
 
@@ -501,11 +489,19 @@ const run = async () => {
     }
   }
 
-  // Garantir que o usuário principal tenha papel de administrador global e plano enterprise
-  await users.updateOne(
-    { _id: userId },
-    { $set: { role: 'admin', plan: 'enterprise', active: true } }
-  );
+  // Backfill condicional para bancos antigos sem sobrescrever papel/plano/status já ajustados
+  if (!userDoc.role || !userDoc.plan || userDoc.active === undefined) {
+    await users.updateOne(
+      { _id: userId },
+      {
+        $set: {
+          role: userDoc.role || 'admin',
+          plan: userDoc.plan || 'enterprise',
+          active: userDoc.active ?? true
+        }
+      }
+    );
+  }
 
   // Empresas clientes adicionais para administração multi-empresa
   const EXTRA_COMPANIES = [
@@ -623,16 +619,12 @@ const run = async () => {
     const compDoc = await users.findOneAndUpdate(
       { cnpj: comp.cnpj },
       {
-        $set: {
-          passwordHash,
-          plan: comp.plan,
-          updatedAt: now
-        },
         $setOnInsert: {
           name: comp.name,
           legalName: comp.legalName,
           cnpj: comp.cnpj,
           email: comp.email,
+          passwordHash,
           phone1: comp.phone1,
           phone2: null,
           address: comp.address,
@@ -640,8 +632,10 @@ const run = async () => {
           branchType: comp.branchType,
           companySize: comp.companySize,
           role: comp.role,
+          plan: comp.plan,
           active: comp.active,
           createdAt: now,
+          updatedAt: now,
           lastLoginAt: now,
           passwordChangedAt: null
         }
@@ -690,10 +684,14 @@ const run = async () => {
     }
   }
 
-  logger.info(
-    { email: DEMO_USER.email, password: DEMO_USER.password },
-    'Seed concluído. Use estas credenciais para acessar o ambiente de demonstração.'
-  );
+  const logPayload = {
+    cnpj: DEMO_USER.cnpj,
+    email: DEMO_USER.email
+  };
+  if (process.env.NODE_ENV !== 'production') {
+    logPayload.hint = 'Use a senha de demonstração definida em seed.js (DEMO_USER.password).';
+  }
+  logger.info(logPayload, 'Seed concluído.');
 };
 
 run()
@@ -701,4 +699,4 @@ run()
     logger.error({ err: error }, 'Falha ao executar seed');
     process.exitCode = 1;
   })
-  .finally(() => close());
+  .finally(() => (shouldClose ? close() : undefined));

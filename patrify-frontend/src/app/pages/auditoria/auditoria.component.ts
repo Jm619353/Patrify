@@ -190,7 +190,7 @@ export class AuditoriaComponent implements OnInit {
     }
   }
 
-  printResponsibilityTerm(): void {
+    printResponsibilityTerm(): void {
     const selected = this.selectedTermItems;
     if (selected.length === 0) {
       this.toastr.warning('Selecione ao menos um patrimônio para emitir o termo.', 'Nenhum bem');
@@ -206,17 +206,34 @@ export class AuditoriaComponent implements OnInit {
     const companyCnpj = formatCnpj(user?.cnpj) || '—';
     const todayStr = new Date().toLocaleDateString('pt-BR', { dateStyle: 'long' });
 
+    const safeCompanyName = this.escapeHtml(companyName);
+    const safeCompanyCnpj = this.escapeHtml(companyCnpj);
+    const safeTodayStr = this.escapeHtml(todayStr);
+    const safeRecipientName = this.escapeHtml(this.termRecipient.name);
+    const safeRecipientDocument = this.escapeHtml(
+      this.termRecipient.document || '_______________________'
+    );
+    const safeRecipientRole = this.escapeHtml(
+      this.termRecipient.role || '_______________________'
+    );
+    const safeRecipientDepartment = this.escapeHtml(
+      this.termRecipient.department || '_______________________'
+    );
+    const safeRecipientNotes = this.termRecipient.notes
+      ? this.escapeHtml(this.termRecipient.notes)
+      : '';
+
     const rowsHtml = selected
       .map(
         (item) => `
       <tr>
-        <td style="font-family:monospace;font-weight:700;">${item.serialNumber}</td>
-        <td><strong>${item.name}</strong><br/><span style="font-size:11px;color:#64748b;">${
+        <td style="font-family:monospace;font-weight:700;">${this.escapeHtml(item.serialNumber)}</td>
+        <td><strong>${this.escapeHtml(item.name)}</strong><br/><span style="font-size:11px;color:#64748b;">${this.escapeHtml(
           item.category
-        }${item.invoiceNumber ? ` · NF: ${item.invoiceNumber}` : ''}</span></td>
-        <td>${item.condition}</td>
-        <td style="text-align:center;">${item.quantity}</td>
-        <td style="text-align:right;font-weight:600;">R$ ${(item.value * item.quantity)
+        )}${item.invoiceNumber ? ` · NF: ${this.escapeHtml(item.invoiceNumber)}` : ''}</span></td>
+        <td>${this.escapeHtml(item.condition)}</td>
+        <td style="text-align:center;">${this.escapeHtml(item.quantity)}</td>
+        <td style="text-align:right;font-weight:600;">R$ ${(Number(item.value) * Number(item.quantity))
           .toFixed(2)
           .replace('.', ',')}</td>
       </tr>`
@@ -225,12 +242,13 @@ export class AuditoriaComponent implements OnInit {
 
     const popup = window.open('', '_blank', 'width=900,height=780');
     if (!popup) return;
+    popup.opener = null;
 
     popup.document.write(`<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>Termo de Responsabilidade Patrimonial - ${this.termRecipient.name}</title>
+  <title>Termo de Responsabilidade Patrimonial - ${safeRecipientName}</title>
   <style>
     * { box-sizing: border-box; font-family: 'Inter', Arial, sans-serif; }
     body { margin: 36px; color: #0f172a; line-height: 1.55; font-size: 13px; }
@@ -253,10 +271,10 @@ export class AuditoriaComponent implements OnInit {
   <div class="header">
     <div>
       <div class="title">Termo de Responsabilidade e Guarda de Patrimônio</div>
-      <div class="subtitle">${companyName} · CNPJ: ${companyCnpj}</div>
+      <div class="subtitle">${safeCompanyName} · CNPJ: ${safeCompanyCnpj}</div>
     </div>
     <div style="text-align:right;font-size:11px;color:#64748b;">
-      Emissão: ${todayStr}<br/>
+      Emissão: ${safeTodayStr}<br/>
       Sistema Patrify
     </div>
   </div>
@@ -264,10 +282,10 @@ export class AuditoriaComponent implements OnInit {
   <div class="section">
     <div class="section-title">1. Identificação do Responsável / Recebedor</div>
     <div class="info-grid">
-      <div><strong>Nome / Colaborador:</strong> ${this.termRecipient.name}</div>
-      <div><strong>CPF / Matrícula:</strong> ${this.termRecipient.document || '_______________________'}</div>
-      <div><strong>Cargo / Função:</strong> ${this.termRecipient.role || '_______________________'}</div>
-      <div><strong>Departamento / Setor:</strong> ${this.termRecipient.department || '_______________________'}</div>
+      <div><strong>Nome / Colaborador:</strong> ${safeRecipientName}</div>
+      <div><strong>CPF / Matrícula:</strong> ${safeRecipientDocument}</div>
+      <div><strong>Cargo / Função:</strong> ${safeRecipientRole}</div>
+      <div><strong>Departamento / Setor:</strong> ${safeRecipientDepartment}</div>
     </div>
   </div>
 
@@ -298,27 +316,27 @@ export class AuditoriaComponent implements OnInit {
   <div class="section">
     <div class="section-title">3. Condições de Uso, Guarda e Conservação</div>
     <ol class="clauses">
-      <li>Declaro ter recebido da empresa <strong>${companyName}</strong> os bens patrimoniais discriminados neste termo, em perfeito estado de conservação e funcionamento, para uso exclusivo no desempenho de minhas atribuições profissionais.</li>
+      <li>Declaro ter recebido da empresa <strong>${safeCompanyName}</strong> os bens patrimoniais discriminados neste termo, em perfeito estado de conservação e funcionamento, para uso exclusivo no desempenho de minhas atribuições profissionais.</li>
       <li>Comprometo-me a zelar pela integridade, segurança e conservação dos equipamentos, comunicando imediatamente ao setor responsável qualquer defeito, avaria, extravio ou necessidade de manutenção.</li>
       <li>Nos termos do Art. 462, §1º da CLT, fico ciente da responsabilidade por eventuais danos causados por dolo, mau uso comprovado ou negligência na guarda dos bens.</li>
       <li>Comprometo-me a devolver os bens imediatamente em caso de solicitação da empresa, mudança de função ou desligamento do quadro de colaboradores.</li>
     </ol>
     ${
-      this.termRecipient.notes
-        ? `<p style="margin-top:8px;font-size:12px;"><strong>Observações da Entrega:</strong> ${this.termRecipient.notes}</p>`
+      safeRecipientNotes
+        ? `<p style="margin-top:8px;font-size:12px;"><strong>Observações da Entrega:</strong> ${safeRecipientNotes}</p>`
         : ''
     }
   </div>
 
-  <p style="margin-top:24px;">Data de recebimento: ${todayStr}</p>
+  <p style="margin-top:24px;">Data de recebimento: ${safeTodayStr}</p>
 
   <div class="signatures">
     <div class="sig-box">
-      <strong>${this.termRecipient.name}</strong><br/>
+      <strong>${safeRecipientName}</strong><br/>
       Assinatura do Colaborador / Responsável
     </div>
     <div class="sig-box">
-      <strong>${companyName}</strong><br/>
+      <strong>${safeCompanyName}</strong><br/>
       Gestão Patrimonial / Representante Legal
     </div>
   </div>
@@ -335,19 +353,27 @@ export class AuditoriaComponent implements OnInit {
     const companyCnpj = formatCnpj(user?.cnpj) || '—';
     const todayStr = new Date().toLocaleDateString('pt-BR', { dateStyle: 'long' });
 
+    const safeCompanyName = this.escapeHtml(companyName);
+    const safeCompanyCnpj = this.escapeHtml(companyCnpj);
+    const safeTodayStr = this.escapeHtml(todayStr);
+
     const rowsHtml = this.items
       .map(
         (item) => `
       <tr>
-        <td style="font-family:monospace;font-weight:700;">${item.serialNumber}</td>
-        <td>${item.name}</td>
-        <td>${item.category}</td>
-        <td>${item.location || '—'}</td>
-        <td>${item.status} / ${item.condition}</td>
-        <td style="text-align:right;">R$ ${(item.value * item.quantity).toFixed(2).replace('.', ',')}</td>
-        <td style="text-align:right;">${item.depreciation?.depreciationPercent ?? 0}%</td>
-        <td style="text-align:right;font-weight:700;">R$ ${(
-          item.depreciation?.totalDepreciatedValue ?? item.value * item.quantity
+        <td style="font-family:monospace;font-weight:700;">${this.escapeHtml(item.serialNumber)}</td>
+        <td>${this.escapeHtml(item.name)}</td>
+        <td>${this.escapeHtml(item.category)}</td>
+        <td>${this.escapeHtml(item.location || '—')}</td>
+        <td>${this.escapeHtml(item.status)} / ${this.escapeHtml(item.condition)}</td>
+        <td style="text-align:right;">R$ ${(Number(item.value) * Number(item.quantity))
+          .toFixed(2)
+          .replace('.', ',')}</td>
+        <td style="text-align:right;">${this.escapeHtml(
+          item.depreciation?.depreciationPercent ?? 0
+        )}%</td>
+        <td style="text-align:right;font-weight:700;">R$ ${Number(
+          item.depreciation?.totalDepreciatedValue ?? Number(item.value) * Number(item.quantity)
         )
           .toFixed(2)
           .replace('.', ',')}</td>
@@ -357,6 +383,7 @@ export class AuditoriaComponent implements OnInit {
 
     const popup = window.open('', '_blank', 'width=980,height=800');
     if (!popup) return;
+    popup.opener = null;
 
     popup.document.write(`<!DOCTYPE html>
 <html lang="pt-BR">
@@ -379,11 +406,11 @@ export class AuditoriaComponent implements OnInit {
 <body>
   <div class="header">
     <div>
-      <div style="font-size:18px;font-weight:800;">BALANÇO PATRIMONIAL & LAUDO DE DEPRECIAÇÃO CONTÁBIL</div>
-      <div style="color:#475569;margin-top:3px;">${companyName} · CNPJ: ${companyCnpj}</div>
+      <div style="font-size:18px;font-weight:800;">BALANÇO PATRIMONIAL &amp; LAUDO DE DEPRECIAÇÃO CONTÁBIL</div>
+      <div style="color:#475569;margin-top:3px;">${safeCompanyName} · CNPJ: ${safeCompanyCnpj}</div>
     </div>
     <div style="text-align:right;color:#64748b;">
-      Emitido em ${todayStr}<br/>
+      Emitido em ${safeTodayStr}<br/>
       Auditoria Conferida: ${this.verifiedCount}/${this.items.length} bens (${this.auditProgressPercent}%)
     </div>
   </div>
@@ -428,7 +455,16 @@ export class AuditoriaComponent implements OnInit {
   <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`);
-    popup.document.close();
+     popup.document.close();
+  }
+
+  private escapeHtml(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   private restoreAuditState(): void {

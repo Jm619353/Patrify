@@ -75,12 +75,6 @@ export class VerificarComponent implements OnInit, OnDestroy {
     return formatCnpj(cnpj);
   }
 
-  isWarrantyActive(warrantyUntil: string | null | undefined): boolean {
-    if (!warrantyUntil) return false;
-    const target = new Date(`${warrantyUntil}T23:59:59Z`);
-    return !Number.isNaN(target.getTime()) && target.getTime() >= Date.now();
-  }
-
   statusClass(status: PatrimonyStatus): string {
     return status === 'Ativo' ? 'badge-success' : 'badge-warning';
   }
@@ -123,12 +117,23 @@ export class VerificarComponent implements OnInit, OnDestroy {
       this.toastr.warning('Permita pop-ups para imprimir a etiqueta.', 'Impressão bloqueada');
       return;
     }
+    popup.opener = null;
+
+    const safeSerial = this.escapeHtml(patrimony.serialNumber);
+    const safeCompany = this.escapeHtml(company?.name || 'Patrimônio Corporativo');
+    const safeName = this.escapeHtml(patrimony.name);
+    const safeCategory = this.escapeHtml(patrimony.category);
+    const safeLocation = patrimony.location ? this.escapeHtml(patrimony.location) : '';
+    const safeQr =
+      typeof qrCodeDataUrl === 'string' && qrCodeDataUrl.startsWith('data:image/')
+        ? this.escapeHtml(qrCodeDataUrl)
+        : '';
 
     popup.document.write(`<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>Etiqueta Patrimonial - ${patrimony.serialNumber}</title>
+  <title>Etiqueta Patrimonial - ${safeSerial}</title>
   <style>
     * { box-sizing: border-box; font-family: 'Inter', Arial, sans-serif; }
     body { margin: 24px; background: #f8fafc; color: #0f172a; }
@@ -167,13 +172,13 @@ export class VerificarComponent implements OnInit, OnDestroy {
 </head>
 <body>
   <div class="tag">
-    <img class="qr" src="${qrCodeDataUrl}" alt="QR Code ${patrimony.serialNumber}" />
+    ${safeQr ? `<img class="qr" src="${safeQr}" alt="QR Code ${safeSerial}" />` : ''}
     <div class="info">
       <div class="brand">Patrify · Controle Patrimonial</div>
-      <div class="company">${company?.name || 'Patrimônio Corporativo'}</div>
-      <div class="name">${patrimony.name}</div>
-      <div class="serial">${patrimony.serialNumber}</div>
-      <div class="meta">${patrimony.category}${patrimony.location ? ` · ${patrimony.location}` : ''}</div>
+      <div class="company">${safeCompany}</div>
+      <div class="name">${safeName}</div>
+      <div class="serial">${safeSerial}</div>
+      <div class="meta">${safeCategory}${safeLocation ? ` · ${safeLocation}` : ''}</div>
     </div>
   </div>
   <script>
@@ -182,5 +187,14 @@ export class VerificarComponent implements OnInit, OnDestroy {
 </body>
 </html>`);
     popup.document.close();
+  }
+
+  private escapeHtml(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 }

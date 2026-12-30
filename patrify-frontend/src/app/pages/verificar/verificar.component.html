@@ -48,8 +48,8 @@
             Ficha digital de autenticidade patrimonial
           </h1>
           <p class="mt-1 text-xs text-slate-400 sm:text-sm">
-            Escaneie a etiqueta QR do equipamento ou digite o código de série para consultar todas as
-            informações em tempo real.
+            Escaneie a etiqueta QR do equipamento ou digite o código de série para confirmar a
+            autenticidade e os dados públicos do patrimônio.
           </p>
         </div>
 
@@ -71,8 +71,8 @@
       <div class="rounded-3xl border border-white/10 bg-white/5 p-6 lg:col-span-2">
         <div class="h-6 w-48 animate-pulse rounded bg-white/10"></div>
         <div class="mt-4 h-10 w-3/4 animate-pulse rounded bg-white/10"></div>
-        <div class="mt-6 grid gap-4 sm:grid-cols-2">
-          <div *ngFor="let i of [1, 2, 3, 4, 5, 6]" class="h-20 animate-pulse rounded-2xl bg-white/5"></div>
+        <div class="mt-6 grid gap-4 sm:grid-cols-3">
+          <div *ngFor="let i of [1, 2, 3]" class="h-20 animate-pulse rounded-2xl bg-white/5"></div>
         </div>
       </div>
       <div class="h-80 animate-pulse rounded-3xl border border-white/10 bg-white/5 p-6"></div>
@@ -101,14 +101,14 @@
       </p>
     </div>
 
-    <!-- Resultado completo do patrimônio -->
+    <!-- Resultado público do patrimônio -->
     <div *ngIf="!loading && verification as data" class="mt-6 grid gap-6 lg:grid-cols-3">
-      <!-- Coluna Principal: Dados do Patrimônio -->
+      <!-- Coluna Principal: Dados Públicos do Patrimônio -->
       <div class="space-y-6 lg:col-span-2">
         <!-- Cabeçalho do Bem -->
         <div class="rounded-3xl bg-white p-6 text-slate-900 shadow-xl sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span
                 class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20"
               >
@@ -141,7 +141,7 @@
               *ngIf="!data.patrimony.imageUrl"
               class="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-3xl font-bold text-brand-700"
             >
-              {{ data.patrimony.category.charAt(0) }}
+              {{ (data.patrimony.category || 'P').charAt(0) }}
             </div>
 
             <div class="min-w-0 flex-1">
@@ -151,39 +151,24 @@
               <h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 {{ data.patrimony.name }}
               </h2>
-              <p *ngIf="data.patrimony.notes" class="mt-2 text-sm leading-relaxed text-slate-600">
-                {{ data.patrimony.notes }}
+              <p class="mt-2 text-xs leading-relaxed text-slate-500">
+                Por segurança, dados financeiros, fiscais, contatos e histórico interno ficam
+                restritos ao painel autenticado da empresa proprietária.
               </p>
-
-              <div class="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">
-                <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
-                  Quantidade: <strong>{{ data.patrimony.quantity }}</strong>
-                </span>
-                <span
-                  *ngIf="data.patrimony.invoiceNumber"
-                  class="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700"
-                >
-                  Nota Fiscal: <strong>{{ data.patrimony.invoiceNumber }}</strong>
-                </span>
-                <span
-                  *ngIf="data.patrimony.warrantyUntil"
-                  class="rounded-lg px-2.5 py-1 font-medium"
-                  [ngClass]="
-                    isWarrantyActive(data.patrimony.warrantyUntil)
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-amber-50 text-amber-700'
-                  "
-                >
-                  Garantia até {{ data.patrimony.warrantyUntil | date: 'dd/MM/yyyy' : 'UTC' }} ({{
-                    isWarrantyActive(data.patrimony.warrantyUntil) ? 'Vigente' : 'Expirada'
-                  }})
-                </span>
-              </div>
             </div>
           </div>
 
-          <!-- Grade de Informações Técnicas e Operacionais -->
-          <div class="mt-6 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-3">
+          <!-- Grade de Informações Públicas -->
+          <div class="mt-6 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-3">
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Categoria
+              </p>
+              <p class="mt-1 text-sm font-bold text-slate-900">
+                {{ data.patrimony.category }}
+              </p>
+            </div>
+
             <div class="rounded-2xl bg-slate-50 p-4">
               <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Localização Física
@@ -195,52 +180,10 @@
 
             <div class="rounded-2xl bg-slate-50 p-4">
               <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Responsável / Setor
+                Situação Atual
               </p>
               <p class="mt-1 text-sm font-bold text-slate-900">
-                {{ data.patrimony.responsible || 'Uso corporativo geral' }}
-              </p>
-            </div>
-
-            <div class="rounded-2xl bg-slate-50 p-4">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Data de Aquisição
-              </p>
-              <p class="mt-1 text-sm font-bold text-slate-900">
-                {{ data.patrimony.purchaseDate | date: 'dd/MM/yyyy' : 'UTC' }}
-              </p>
-            </div>
-
-            <div class="rounded-2xl bg-slate-50 p-4">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Valor de Aquisição (Unit.)
-              </p>
-              <p class="mt-1 text-sm font-bold text-slate-900">
-                {{ data.patrimony.value | currency: 'BRL' }}
-              </p>
-            </div>
-
-            <div class="rounded-2xl bg-slate-50 p-4">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Valor Contábil Estimado
-              </p>
-              <p class="mt-1 text-sm font-bold text-emerald-700">
-                {{
-                  (data.patrimony.depreciation?.totalDepreciatedValue ?? data.patrimony.value)
-                    | currency: 'BRL'
-                }}
-              </p>
-            </div>
-
-            <div class="rounded-2xl bg-slate-50 p-4">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Depreciação Acumulada
-              </p>
-              <p class="mt-1 text-sm font-bold text-slate-900">
-                {{ data.patrimony.depreciation?.depreciationPercent ?? 0 }}%
-                <span class="text-xs font-normal text-slate-500">
-                  ({{ data.patrimony.depreciation?.annualRatePercent ?? 10 }}% a.a.)
-                </span>
+                {{ data.patrimony.status }} · {{ data.patrimony.condition }}
               </p>
             </div>
           </div>
@@ -250,10 +193,10 @@
         <div *ngIf="data.company as company" class="rounded-3xl bg-white p-6 text-slate-900 shadow-xl sm:p-8">
           <h3 class="text-base font-bold text-slate-900">Empresa Proprietária do Bem</h3>
           <p class="text-xs text-slate-500">
-            Dados institucionais vinculados ao CNPJ proprietário deste patrimônio
+            Dados institucionais públicos vinculados ao CNPJ proprietário deste patrimônio
           </p>
 
-          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <div class="mt-4 grid gap-4 sm:grid-cols-3">
             <div>
               <p class="text-xs font-semibold uppercase text-slate-400">Nome Fantasia</p>
               <p class="mt-0.5 text-sm font-semibold text-slate-900">{{ company.name }}</p>
@@ -270,49 +213,7 @@
                 {{ formatCompanyCnpj(company.cnpj) }}
               </p>
             </div>
-            <div>
-              <p class="text-xs font-semibold uppercase text-slate-400">Contato</p>
-              <p class="mt-0.5 text-sm text-slate-700">
-                {{ company.email || '—' }}{{ company.phone1 ? ' · ' + company.phone1 : '' }}
-              </p>
-            </div>
-            <div class="sm:col-span-2" *ngIf="company.address">
-              <p class="text-xs font-semibold uppercase text-slate-400">Endereço</p>
-              <p class="mt-0.5 text-sm text-slate-700">{{ company.address }}</p>
-            </div>
           </div>
-        </div>
-
-        <!-- Linha do Tempo de Movimentações / Auditoria -->
-        <div
-          *ngIf="data.patrimony.movements && data.patrimony.movements.length > 0"
-          class="rounded-3xl bg-white p-6 text-slate-900 shadow-xl sm:p-8"
-        >
-          <h3 class="text-base font-bold text-slate-900">Histórico de Movimentações e Auditoria</h3>
-          <p class="text-xs text-slate-500">
-            Rastreabilidade completa de alocações, manutenções e atualizações do patrimônio
-          </p>
-
-          <ol class="mt-5 space-y-4 border-l-2 border-brand-200 pl-4">
-            <li *ngFor="let mov of data.patrimony.movements" class="relative">
-              <span
-                class="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600 ring-4 ring-white"
-              ></span>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
-                  {{ mov.type }}
-                </span>
-                <span class="text-xs text-slate-400">
-                  {{ mov.createdAt | date: 'dd/MM/yyyy HH:mm' }}
-                </span>
-              </div>
-              <p class="mt-1 text-sm font-medium text-slate-800">{{ mov.description }}</p>
-              <p class="mt-0.5 text-xs text-slate-500">
-                <span *ngIf="mov.location">Local: {{ mov.location }}</span>
-                <span *ngIf="mov.responsible"> · Resp.: {{ mov.responsible }}</span>
-              </p>
-            </li>
-          </ol>
         </div>
       </div>
 
